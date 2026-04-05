@@ -5,7 +5,8 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "node server.js"
+    "dev": "node server.js",
+    "build": "echo 'No build required'"
   },
   "dependencies": {
     "@supabase/mcp-server-supabase": "^0.7.0",
@@ -19,5 +20,8 @@
   },
   "devDependencies": {
     "playwright": "^1.59.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
   }
 }
