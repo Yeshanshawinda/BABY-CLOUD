@@ -1,0 +1,23 @@
+{
+  "name": "baby-cloud",
+  "version": "1.0.0",
+  "description": "Baby Cloud Store & Customer Management System",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "@supabase/mcp-server-supabase": "^0.7.0",
+    "@supabase/supabase-js": "^2.39.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.3.1",
+    "express": "^4.18.2",
+    "jspdf": "^2.5.1",
+    "jspdf-autotable": "^3.8.1",
+    "pg": "^8.20.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.59.0"
+  }
+}
