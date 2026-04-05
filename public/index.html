@@ -524,14 +524,11 @@
   <script>
     const { jsPDF } = window.jspdf;
     
-    let products = [];
-    let selectedItems = [];
-    let allSales = [];
-    const API_BASE = window.location.origin;
-    let isAuthenticated = false;
     let products = JSON.parse(localStorage.getItem('products') || '[]');
     let selectedItems = [];
     let allSales = JSON.parse(localStorage.getItem('sales') || '[]');
+    const API_BASE = window.location.origin;
+    let isAuthenticated = false;
 
     async function login() {
       const password = document.getElementById('loginPassword').value;
