@@ -14,6 +14,17 @@ const supabaseUrl = process.env.SUPABASE_URL || 'https://your-project.supabase.c
 const supabaseKey = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_KEY || 'your-service-key';
 const supabase = createClient(supabaseUrl, supabaseKey);
 
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'babycloud123';
+
+app.use((req, res, next) => {
+  const authHeader = req.headers.authorization;
+  if (authHeader === ADMIN_PASSWORD) {
+    next();
+  } else {
+    res.status(401).json({ error: 'Unauthorized' });
+  }
+});
+
 app.get('/api/products', async (req, res) => {
   try {
     const { data, error } = await supabase
