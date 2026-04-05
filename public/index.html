@@ -129,6 +129,11 @@
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
               </svg>
             </button>
+            <button onclick="showImportModal()" class="btn btn-ghost btn-sm md:btn-md rounded-xl" title="Sync from Supabase">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 md:h-5 md:w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+            </button>
           </div>
         </div>
       </div>
@@ -519,6 +524,36 @@
     </form>
   </dialog>
 
+  <!-- Sync Modal -->
+  <dialog id="syncModal" class="modal">
+    <div class="modal-box bg-white/95 backdrop-blur rounded-2xl border border-blue-200/50">
+      <h3 class="font-bold text-xl bg-gradient-to-r from-pink-500 to-blue-500 bg-clip-text text-transparent mb-4">Sync Data from Supabase</h3>
+      <p class="text-gray-600 mb-4">Import your products and sales from Supabase database. This will merge with local data.</p>
+      <div class="form-control">
+        <label class="label"><span class="label-text font-medium text-gray-700">Supabase URL</span></label>
+        <input type="text" id="syncSupabaseUrl" class="input input-bordered bg-blue-50/50 border-blue-200 rounded-xl" placeholder="https://your-project.supabase.co" value="https://kikovojwrfiayxteqiom.supabase.co">
+      </div>
+      <div class="form-control mt-3">
+        <label class="label"><span class="label-text font-medium text-gray-700">Service Key</span></label>
+        <input type="password" id="syncServiceKey" class="input input-bordered bg-blue-50/50 border-blue-200 rounded-xl" placeholder="Enter service key">
+      </div>
+      <p id="syncError" class="text-error text-sm mt-2 hidden"></p>
+      <p id="syncSuccess" class="text-success text-sm mt-2 hidden"></p>
+      <div class="modal-action">
+        <button class="btn btn-gradient rounded-xl" onclick="syncFromSupabase()">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          Import Data
+        </button>
+        <button class="btn btn-outline border-blue-300 text-blue-500 rounded-xl" onclick="document.getElementById('syncModal').close()">Close</button>
+      </div>
+    </div>
+    <form method="dialog" class="modal-backdrop">
+      <button>close</button>
+    </form>
+  </dialog>
+
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.1/jspdf.plugin.autotable.min.js"></script>
   <script>
@@ -562,6 +597,85 @@
     function logout() {
       localStorage.removeItem('authToken');
       location.reload();
+    }
+
+    function showImportModal() {
+      document.getElementById('syncModal').showModal();
+    }
+
+    async function syncFromSupabase() {
+      const supabaseUrl = document.getElementById('syncSupabaseUrl').value;
+      const serviceKey = document.getElementById('syncServiceKey').value;
+      const errorMsg = document.getElementById('syncError');
+      const successMsg = document.getElementById('syncSuccess');
+      
+      if (!serviceKey) {
+        errorMsg.textContent = 'Please enter the service key';
+        errorMsg.classList.remove('hidden');
+        return;
+      }
+      
+      errorMsg.classList.add('hidden');
+      successMsg.classList.add('hidden');
+      
+      try {
+        const headers = {
+          'Content-Type': 'application/json',
+          'apikey': serviceKey,
+          'Authorization': `Bearer ${serviceKey}`
+        };
+        
+        const [productsRes, salesRes] = await Promise.all([
+          fetch(`${supabaseUrl}/rest/v1/products?select=*`, { headers }),
+          fetch(`${supabaseUrl}/rest/v1/sales?select=*`, { headers })
+        ]);
+        
+        if (!productsRes.ok) throw new Error('Failed to fetch products');
+        
+        const supabaseProducts = await productsRes.json();
+        const supabaseSales = salesRes.ok ? await salesRes.json() : [];
+        
+        const existingProducts = JSON.parse(localStorage.getItem('products') || '[]');
+        const existingSales = JSON.parse(localStorage.getItem('sales') || '[]');
+        
+        const mergedProducts = [...existingProducts];
+        supabaseProducts.forEach(sp => {
+          if (!mergedProducts.find(ep => ep.id === sp.id)) {
+            mergedProducts.push(sp);
+          }
+        });
+        
+        const mergedSales = [...existingSales];
+        supabaseSales.forEach(ss => {
+          if (!mergedSales.find(es => es.id === ss.id)) {
+            mergedSales.push(ss);
+          }
+        });
+        
+        localStorage.setItem('products', JSON.stringify(mergedProducts));
+        localStorage.setItem('sales', JSON.stringify(mergedSales));
+        
+        products = mergedProducts;
+        allSales = mergedSales;
+        
+        renderProducts();
+        renderBillingProducts();
+        renderSales(allSales);
+        checkLowStock();
+        updateStats();
+        
+        successMsg.textContent = `Imported ${supabaseProducts.length} products and ${supabaseSales.length} sales!`;
+        successMsg.classList.remove('hidden');
+        
+        setTimeout(() => {
+          document.getElementById('syncModal').close();
+          successMsg.classList.add('hidden');
+        }, 2000);
+        
+      } catch (err) {
+        errorMsg.textContent = 'Failed to sync: ' + err.message;
+        errorMsg.classList.remove('hidden');
+      }
     }
 
     function showSection(section) {
